@@ -235,8 +235,15 @@ function sekmeAc(s) {
 }
 function ciz() { if (!S.basladi) return; S.etutler = (S.tum || []).filter(gorur); ({ nes: nesCiz, bireysel: bireyselCiz })[S.sekme](); }
 
-const dersCip = (k, metin) => `<button type="button" class="cip" style="--c:${renk(k.ders)}" data-ac="${esc(k.id)}" title="${esc(tarihYaz(k.tarih) + ' · ' + k.ogretmen + ' · ' + dersAd(k.ders))}">${esc(metin)}${notVar(k) ? '<span class="n" aria-label="not var">✎</span>' : ''}</button>`;
-const etiketler = k => (notVar(k) ? '<span class="etiket n">Not</span>' : '') + (k.tur === 'nes' ? '<span class="etiket">Yalnız NES</span>' : '');
+// İki tür kayıt vardır: bireysel etüt (Bireysel Etüt kısmından girilir, NES'te kendiliğinden görünür) ve NES çalışması (NES kısmından girilir)
+const nesMi = k => k.tur === 'nes';
+const calismalar = k => { const n = k.notlar || {}; return [['Farklılaştırma', n.farklilastirma, n.farklilastirma], ['Ek çalışma', n.ekCalisma, n.ekCalisma],
+  ['Soru bankası', n.sbOdev || n.odevTur === 'Soru Bankası', n.sbNot], ['Ek ödev', n.ekOdevVar || n.ekOdev, n.ekOdev]].filter(x => x[1]); };
+function dersCip(k, metin) {
+  const c = nesMi(k) ? calismalar(k) : [], tur = nesMi(k) ? 'NES çalışması' : 'Bireysel etüt';
+  const baslik = [`${tur} · ${tarihYaz(k.tarih)} · ${k.ogretmen} · ${dersAd(k.ders)}`, ...c.map(([ad, , not]) => ad + (not ? ': ' + not : ''))].join('\n');
+  return `<button type="button" class="cip${nesMi(k) ? ' calis' : ''}" style="--c:${renk(k.ders)}" data-ac="${esc(k.id)}" title="${esc(baslik)}"><span>${esc(metin)}${c.length ? `<small>${esc(c.map(x => x[0]).join(', '))}</small>` : ''}</span></button>`;
+}
 const bul = id => S.etutler.find(k => k.id === id);
 function acmaBagla(kok) {
   kok.querySelectorAll('[data-ac]').forEach(el => {
@@ -248,8 +255,8 @@ function acmaBagla(kok) {
 async function etutSil(k) {
   const isaretle = silindi => db.collection('etutler').doc(k.id).update({ silindi, guncelleyen: S.ben.email, guncelleme: FV.serverTimestamp() });
   try { await isaretle(true); } catch (e) { tost('Silinemedi (' + (e.code || e.message) + ')'); return false; }
-  tost(tarihYaz(k.tarih) + ' tarihli etüt silindi.', 8000, ['Geri Al', async () => {
-    try { await isaretle(false); tost('Etüt geri alındı'); } catch (e) { tost('Geri alınamadı (' + (e.code || e.message) + ')'); } }]);
+  tost(tarihYaz(k.tarih) + ` tarihli ${nesMi(k) ? 'NES çalışması' : 'etüt'} silindi.`, 8000, ['Geri Al', async () => {
+    try { await isaretle(false); tost('Geri alındı'); } catch (e) { tost('Geri alınamadı (' + (e.code || e.message) + ')'); } }]);
   return true;
 }
 const sirali = arr => arr.slice().sort((a, b) => (b.tarih || '').localeCompare(a.tarih || ''));
@@ -294,25 +301,27 @@ function nesCiz() {
   const dersler = gorunenDersler(), ekler = kapsam() !== 'duzey'; // müdür yardımcısı yalnız izler, etüt girmez
   const kok = E('s-nes'), sube = aktifSube();
   const ogr = S.ogrenciler.filter(o => o.sube === sube);
-  const hucre = {}; let say = 0;
+  const hucre = {}, say = [0, 0]; // bireysel etüt, NES çalışması
   for (const k of S.etutler) for (const o of k.ogrenciler || []) if (o.sube === sube) {
     const ders = DERS[k.ders] ? k.ders : 'İKİNCİ YABANCI DİL';
-    const h = hucre[o.id] = hucre[o.id] || {}; (h[ders] = h[ders] || []).push(k); say++;
+    const h = hucre[o.id] = hucre[o.id] || {}; (h[ders] = h[ders] || []).push(k); say[+nesMi(k)]++;
   }
   kok.innerHTML = `
-    <div class="kart"><div class="satir ara"><h2 style="margin:0">NES · ${esc(sube)}</h2><span class="bos" style="padding:0">${ogr.length} öğrenci · ${say} etüt girişi</span></div>
+    <div class="kart"><div class="satir ara"><div><h2 style="margin:0">NES · ${esc(sube)}</h2><span class="bos" style="padding:0">${ogr.length} öğrenci · ${say[0]} bireysel etüt · ${say[1]} NES çalışması</span></div>${ekler ? '<button type="button" class="btn primary" id="nesYeni">+ NES Çalışması</button>' : ''}</div>
       ${sinifSecici(sube)}
-      <p class="ipucu">Renkli etikete tıklayınca o etüt açılır. ${ekler ? 'Bir hücredeki <b>+</b> ile o öğrenciye o dersten etüt eklersiniz. ' : ''}Bireysel etütler buraya kendiliğinden düşer. ✎: not var.</p>
+      <div class="lejant"><span class="cip"><span>Bireysel etüt</span></span><span class="cip calis"><span>NES çalışması</span></span>
+        <span>${ekler ? 'Bireysel etütler kendiliğinden gelir. Farklı bir çalışma yaptıysanız öğrencinin hücresindeki <b>+</b> ile ekleyin.' : 'Ayrıntı için etikete dokunun.'}</span></div>
       <div class="tablo-kap"><table class="nes"><thead><tr><th>No</th><th>Öğrenci</th>${dersler.map(d => `<th class="drs" style="--c:${renk(d.k)}">${esc(d.ad)}</th>`).join('')}<th>Toplam</th></tr></thead><tbody>
-      ${ogr.map(o => { const h = hucre[o.id] || {}; let top = 0;
-        const tdler = dersler.map(d => { const l = sirali(h[d.k] || []).reverse(); top += l.length;
-          return `<td ${ekler ? `class="hucre" data-ogr="${esc(o.id)}" data-ders="${esc(d.k)}" title="${esc(o.ad + ' · ' + d.ad + ': etüt ekle')}"` : 'class="oku"'}>${l.map(k => dersCip(k, kisaTarih(k.tarih) + ' ' + ilkAd(k.ogretmen))).join('')}${ekler ? '<span class="arti" aria-hidden="true">+</span>' : ''}</td>`; }).join('');
-        return `<tr><td class="no">${o.no || ''}</td><td class="ogr">${esc(o.ad)}</td>${tdler}<td class="top">${top || ''}</td></tr>`; }).join('')}
+      ${ogr.map(o => { const h = hucre[o.id] || {}, top = [0, 0];
+        const tdler = dersler.map(d => { const l = sirali(h[d.k] || []).reverse(); l.forEach(k => top[+nesMi(k)]++);
+          return `<td ${ekler ? `class="hucre" data-ogr="${esc(o.id)}" data-ders="${esc(d.k)}" title="${esc(o.ad + ' · ' + d.ad + ': NES çalışması ekle')}"` : 'class="oku"'}>${l.map(k => dersCip(k, kisaTarih(k.tarih) + ' ' + ilkAd(k.ogretmen))).join('')}${ekler ? '<span class="arti" aria-hidden="true">+</span>' : ''}</td>`; }).join('');
+        return `<tr><td class="no">${o.no || ''}</td><td class="ogr">${esc(o.ad)}</td>${tdler}<td class="top">${top[0] ? `<span title="Bireysel etüt">● ${top[0]}</span>` : ''}${top[1] ? `<span title="NES çalışması">✎ ${top[1]}</span>` : ''}</td></tr>`; }).join('')}
       </tbody></table></div></div>`;
+  if (ekler) E('nesYeni').addEventListener('click', () => kayitAc(null, { tur: 'nes' }));
   sinifBagla(kok, sube); acmaBagla(kok);
   kok.querySelectorAll('td.hucre').forEach(td => td.addEventListener('click', () => {
     const o = S.ogrenciler.find(x => x.id === td.dataset.ogr), ders = td.dataset.ders;
-    kayitAc(null, { ogrenciler: [o], ders, tur: DERS[ders].bolum === 'sayisal' ? 'bireysel' : 'nes' });
+    kayitAc(null, { ogrenciler: [o], ders, tur: 'nes' });
   }));
 }
 
@@ -335,10 +344,10 @@ function bireyselCiz() {
       ${k0 === 'ben' ? '' : `<div class="ogrt-cipler" role="group" aria-label="Öğretmen" style="margin-top:12px">
         ${[['', 'Tüm Öğretmenler', kayit.length], ...adlar.map(a => [a, a, sayi(a)])].map(([v, ad, n]) => `<button type="button" data-ogrt="${esc(v)}" aria-pressed="${v === sec}">${esc(ad)}<b>${n}</b></button>`).join('')}
       </div>`}
-      <p class="ipucu">Bir satıra tıklayınca etüt ve notları açılır. Kendi etüdünüzü düzeltebilir, iptal olanı <b>Sil</b> ile kaldırabilirsiniz.</p>
+      <p class="ipucu">Buraya girdiğiniz etüt NES kısmında da kendiliğinden görünür. Bir satıra tıklayınca etüt açılır; kendi etüdünüzü düzeltebilir, iptal olanı <b>Sil</b> ile kaldırabilirsiniz.</p>
       <div class="tablo-kap"><table class="etutler"><thead><tr><th>Tarih</th>${sec ? '' : '<th>Öğretmen</th>'}<th>Ders Saati</th><th>Şube</th><th>Öğrenciler</th><th>Öğrenci Sayısı</th><th>Ders</th><th>Süre</th><th>Alındığı Ders</th><th></th><th></th></tr></thead><tbody>
       ${liste.map(k => `<tr class="acilir" data-ac="${esc(k.id)}" tabindex="0"><td class="t">${tarihYaz(k.tarih)}</td>${sec ? '' : `<td class="ogr">${esc(k.ogretmen)}</td>`}<td class="b" data-b="Ders saati">${esc(k.saat)}</td><td class="sb">${esc([...new Set((k.ogrenciler || []).map(o => o.sube))].join(', '))}</td>
-        <td class="o">${esc((k.ogrenciler || []).map(o => o.ad).join(', '))}</td><td class="say">${(k.ogrenciler || []).length}</td><td class="d">${dersCip(k, dersAd(k.ders))}</td><td class="b" data-b="Süre">${sureYaz(dersBirim(k))}</td><td class="b" data-b="Alındığı ders">${esc(k.alinanDers)}</td><td class="b">${etiketler(k)}</td><td class="islem">${duzenler(k) ? `<button type="button" class="btn danger" data-sil="${esc(k.id)}">Sil</button>` : ''}<span class="ac">Aç ›</span></td></tr>`).join('')
+        <td class="o">${esc((k.ogrenciler || []).map(o => o.ad).join(', '))}</td><td class="say">${(k.ogrenciler || []).length}</td><td class="d">${dersCip(k, dersAd(k.ders))}</td><td class="b" data-b="Süre">${sureYaz(dersBirim(k))}</td><td class="b" data-b="Alındığı ders">${esc(k.alinanDers)}</td><td class="b">${notVar(k) ? '<span class="etiket n">Not</span>' : ''}</td><td class="islem">${duzenler(k) ? `<button type="button" class="btn danger" data-sil="${esc(k.id)}">Sil</button>` : ''}<span class="ac">Aç ›</span></td></tr>`).join('')
         || '<tr><td colspan="11" class="bos">Kayıt yok.</td></tr>'}
       </tbody>${liste.length ? `<tfoot><tr><td colspan="${sec ? 4 : 5}">Toplam · ${liste.length} etüt</td><td data-b="Öğrenci">${liste.reduce((t, k) => t + (k.ogrenciler || []).length, 0)}</td><td></td><td>${sureYaz(liste.reduce((t, k) => t + dersBirim(k), 0))}</td><td colspan="3"></td></tr></tfoot>` : ''}</table></div>
     </div>
@@ -369,34 +378,32 @@ function bolumOzet(bolum) {
   const kayit = S.etutler.filter(k => k.bolum === bolum && (k.tarih || '') >= bas);
   const ozet = (anahtar) => {
     const m = new Map();
-    for (const k of kayit) { const a = anahtar(k); const x = m.get(a) || { n: 0, dk: 0, ogr: new Set(), son: '' };
-      x.n++; x.dk += dersBirim(k); (k.ogrenciler || []).forEach(o => x.ogr.add(o.id)); if ((k.tarih || '') > x.son) x.son = k.tarih; m.set(a, x); }
-    return [...m.entries()].sort((a, b) => b[1].dk - a[1].dk || a[0].localeCompare(b[0], 'tr'));
+    for (const k of kayit) { const a = anahtar(k); const x = m.get(a) || { n: 0, dk: 0, nes: 0, ogr: new Set(), son: '' };
+      if (nesMi(k)) x.nes++; else { x.n++; x.dk += dersBirim(k); } (k.ogrenciler || []).forEach(o => x.ogr.add(o.id)); if ((k.tarih || '') > x.son) x.son = k.tarih; m.set(a, x); }
+    return [...m.entries()].sort((a, b) => b[1].dk - a[1].dk || b[1].nes - a[1].nes || a[0].localeCompare(b[0], 'tr'));
   };
-  const toplamDk = kayit.reduce((t, k) => t + dersBirim(k), 0), ogrSay = new Set(kayit.flatMap(k => (k.ogrenciler || []).map(o => o.id))).size;
+  const etut = kayit.filter(k => !nesMi(k)), toplamDk = etut.reduce((t, k) => t + dersBirim(k), 0), ogrSay = new Set(kayit.flatMap(k => (k.ogrenciler || []).map(o => o.id))).size;
   const kadroAdlar = S.kadro.filter(k => k.bolum === bolum).map(k => k.ad);
-  const ogrt = ozet(k => k.ogretmen); kadroAdlar.forEach(a => { if (!ogrt.some(([x]) => x === a)) ogrt.push([a, { n: 0, dk: 0, ogr: new Set(), son: '' }]); });
-  const satir = ([ad, x]) => `<tr><td>${esc(ad)}</td><td>${x.n}</td><td>${sureYaz(x.dk)}</td><td>${x.ogr.size}</td><td>${tarihYaz(x.son) || '—'}</td></tr>`;
-  const bas2 = ilk => `<thead><tr><th>${ilk}</th><th>Etüt</th><th>Toplam Ders</th><th>Öğrenci</th><th>Son Etüt</th></tr></thead>`;
+  const ogrt = ozet(k => k.ogretmen); kadroAdlar.forEach(a => { if (!ogrt.some(([x]) => x === a)) ogrt.push([a, { n: 0, dk: 0, nes: 0, ogr: new Set(), son: '' }]); });
+  const satir = ([ad, x]) => `<tr><td>${esc(ad)}</td><td>${x.n}</td><td>${sureYaz(x.dk)}</td><td>${x.nes}</td><td>${x.ogr.size}</td><td>${tarihYaz(x.son) || '—'}</td></tr>`;
+  const bas2 = ilk => `<thead><tr><th>${ilk}</th><th>Etüt</th><th>Toplam Ders</th><th>NES Çalışması</th><th>Öğrenci</th><th>Son Kayıt</th></tr></thead>`;
   return `<div class="kart ozet">
     <div class="satir ara"><h2 style="margin:0">${esc(BOLUMLER.find(b => b[0] === bolum)[1])} · Bölüm Özeti</h2>
       <select id="ozDonem" aria-label="Dönem">${[['hepsi', 'Tüm Kayıtlar'], ['ay', 'Bu Ay'], ['hafta', 'Bu Hafta']].map(([k, a]) => `<option value="${k}"${k === donem ? ' selected' : ''}>${a}</option>`).join('')}</select></div>
-    <p class="ipucu">Bireysel ve NES etütlerinin hepsi sayılır. Süre ders olarak toplanır (yarım ders 0,5).</p>
-    <div class="sayilar"><div><b>${kayit.length}</b><span>Toplam Etüt</span></div><div><b>${sureYaz(toplamDk)}</b><span>Toplam Ders</span></div>
+    <p class="ipucu">Süre ders olarak toplanır (yarım ders 0,5). NES çalışmaları ayrı sayılır.</p>
+    <div class="sayilar"><div><b>${etut.length}</b><span>Toplam Etüt</span></div><div><b>${sureYaz(toplamDk)}</b><span>Toplam Ders</span></div><div><b>${kayit.length - etut.length}</b><span>NES Çalışması</span></div>
       <div><b>${ogrSay}</b><span>Farklı Öğrenci</span></div><div><b>${ogrt.filter(([, x]) => x.n).length}</b><span>Etüt Yapan Öğretmen</span></div></div>
     <h3>Derslere Göre</h3>
-    <div class="tablo-kap"><table>${bas2('Ders')}<tbody>${ozet(k => dersAd(k.ders)).map(satir).join('') || '<tr><td colspan="5" class="bos">Kayıt yok.</td></tr>'}</tbody></table></div>
+    <div class="tablo-kap"><table>${bas2('Ders')}<tbody>${ozet(k => dersAd(k.ders)).map(satir).join('') || '<tr><td colspan="6" class="bos">Kayıt yok.</td></tr>'}</tbody></table></div>
     <h3>Öğretmenlere Göre</h3>
-    <div class="tablo-kap"><table>${bas2('Öğretmen')}<tbody>${ogrt.map(satir).join('') || '<tr><td colspan="5" class="bos">Kayıt yok.</td></tr>'}</tbody></table></div>
+    <div class="tablo-kap"><table>${bas2('Öğretmen')}<tbody>${ogrt.map(satir).join('') || '<tr><td colspan="6" class="bos">Kayıt yok.</td></tr>'}</tbody></table></div>
   </div>`;
 }
 
-/* ---------- Soru bankası ve ek ödevlendirme: tik + isteğe bağlı açıklama ---------- */
-// Açıklama yazılınca ilgili tik kendiliğinden işaretlenir
-[['sbNot', 'sbOdev'], ['nOdev', 'ekVar']].forEach(([m, t]) => E(m).addEventListener('input', () => { if (E(m).value.trim()) E(t).checked = true; }));
-E('sbTakip').addEventListener('change', () => { if (E('sbTakip').checked) E('sbOdev').checked = true; });
-const odevVeri = () => ({ sbOdev: E('sbOdev').checked, sbTakip: E('sbTakip').checked, sbNot: E('sbNot').value.trim(),
-  ekOdevVar: E('ekVar').checked, ekOdev: E('nOdev').value.trim() });
+/* ---------- NES çalışması: işaretlenen her çalışmanın açıklama kutusu açılır, işareti kaldırılanınki kaydedilmez ---------- */
+const notVeri = () => { const tik = id => E(id).checked, yazi = (t, m) => tik(t) ? E(m).value.trim() : '';
+  return { farklilastirma: yazi('farkVar', 'nFark'), ekCalisma: yazi('calisVar', 'nEk'), sbOdev: tik('sbOdev'), sbTakip: tik('sbOdev') && tik('sbTakip'), sbNot: yazi('sbOdev', 'sbNot'),
+    ekOdevVar: tik('ekVar'), ekOdev: yazi('ekVar', 'nOdev') }; };
 
 /* ================= Kayıt formu ================= */
 const pen = E('kayitPen'), form = E('kayitForm');
@@ -413,20 +420,21 @@ const hizli = [['kSaat', 'saatListe'], ['kAlinan', 'alinanListe']].map(([alan, l
     E(alan).value = b.getAttribute('aria-pressed') === 'true' ? '' : b.textContent; isaretle(); });
   return { kutu, isaretle };
 });
-let duzenlenen = null, secili = [], silOnay = false, salt = false;
+let duzenlenen = null, formTur = 'bireysel', secili = [], silOnay = false, salt = false;
 function kayitAc(k, on = {}) {
   if (k === undefined) return;
   duzenlenen = k; silOnay = false;
   const v = k || {};
   const ogretmen = v.ogretmen || on.ogretmen || S.benimAd;
   const ders = v.ders || on.ders || kadroDersi(ogretmen) || (DERS[benimDers()] ? benimDers() : 'MATEMATİK');
-  const tur = v.tur || on.tur || (DERS[ders].bolum === 'sayisal' ? 'bireysel' : 'nes');
-  E('kayitBaslik').textContent = k ? 'Etüt Kaydı' : 'Yeni Etüt';
-  form.querySelector(`input[name=tur][value="${tur}"]`).checked = true;
+  formTur = v.tur || on.tur || 'bireysel'; form.dataset.tur = formTur;
+  const nes = formTur === 'nes';
+  E('kayitBaslik').textContent = (k ? '' : 'Yeni ') + (nes ? 'NES Çalışması' : 'Bireysel Etüt');
   E('kOgretmen').value = ogretmen; E('kOgretmen').readOnly = !S.tumYetki;
   E('kDers').value = ders;
   E('kTarih').value = v.tarih || bugun(); E('kSaat').value = v.saat || ''; E('kSure').value = String(dersBirim(v)); E('kAlinan').value = v.alinanDers || '';
   const n = v.notlar || {};
+  E('farkVar').checked = !!n.farklilastirma; E('calisVar').checked = !!n.ekCalisma;
   E('nFark').value = n.farklilastirma || ''; E('nEk').value = n.ekCalisma || ''; E('nOdev').value = n.ekOdev || '';
   // odevTur/odevDurum: önceki sürümün alanları
   E('sbOdev').checked = !!n.sbOdev || n.odevTur === 'Soru Bankası'; E('sbTakip').checked = !!n.sbTakip; E('sbNot').value = n.sbNot || '';
@@ -434,17 +442,16 @@ function kayitAc(k, on = {}) {
   secili = (v.ogrenciler || on.ogrenciler || []).filter(Boolean).map(o => ({ id: o.id, sube: o.sube, no: o.no, ad: o.ad }));
   const benim = benimSiniflar(), secenek = l => l.map(s => `<option>${s}</option>`).join('');
   E('kSube').innerHTML = '<option value="">Şube Seç</option>' + (benim.length ? `<optgroup label="Sınıflarım">${secenek(benim)}</optgroup><optgroup label="Diğer Sınıflar">${secenek(S.subeler.filter(s => !benim.includes(s)))}</optgroup>` : secenek(S.subeler));
-  E('kSube').value = (secili[0] && secili[0].sube) || aktifSube(); E('kAra').value = '';
+  E('kSube').value = nes && secili.length ? '' : (secili[0] && secili[0].sube) || aktifSube(); // öğrencisi belli NES çalışmasında liste kapalı başlar E('kAra').value = '';
   salt = !!k && !duzenler(k); form.classList.toggle('salt', salt);
   form.querySelectorAll('input,select,textarea').forEach(el => el.disabled = salt);
-  E('kSalt').hidden = !salt; E('kKaydet').hidden = salt; E('kSil').hidden = !k || salt; E('kSil').textContent = 'Etüdü Sil';
+  E('kSalt').hidden = !salt; E('kKaydet').hidden = salt; E('kSil').hidden = !k || salt; E('kSil').textContent = nes ? 'Çalışmayı Sil' : 'Etüdü Sil';
   hizli.forEach(x => { x.kutu.hidden = salt; x.isaretle(); });
-  E('kNotlar').open = !TEL.matches || !!notVar(v);
+  E('kNotlar').hidden = !nes && !notVar(v); // bireysel etüde not girilmez; eskiden girilmiş not kaybolmasın
+  E('kNotYok').hidden = !salt || !!notVar(v);
   seciliCiz(); sonucCiz();
   pen.showModal(); pen.scrollTop = 0;
 }
-// Ders değişince türü bölüme göre öner (yalnız yeni kayıtta)
-E('kDers').addEventListener('change', () => { if (!duzenlenen) form.querySelector(`input[name=tur][value="${DERS[E('kDers').value].bolum === 'sayisal' ? 'bireysel' : 'nes'}"]`).checked = true; });
 function seciliCiz() {
   E('kSecili').innerHTML = secili.map((o, i) => `<span>${esc(o.ad)} <small>${esc(o.sube)}</small>${salt ? '' : `<button type="button" data-cikar="${i}" aria-label="${esc(o.ad)} çıkar">×</button>`}</span>`).join('') || '<small class="bos" style="padding:0">Öğrenci seçilmedi.</small>';
   E('kSecili').querySelectorAll('[data-cikar]').forEach(b => b.addEventListener('click', () => { secili.splice(+b.dataset.cikar, 1); seciliCiz(); sonucCiz(); }));
@@ -468,10 +475,14 @@ form.addEventListener('submit', async e => {
   if (!ogretmen || !ders || !tarih) { tost('Öğretmen, ders ve tarih gerekli.'); return; }
   if (!secili.length) { tost('En az bir öğrenci seçin.'); E('kAra').focus(); return; }
   if (!S.tumYetki && ogretmen !== S.benimAd) { tost('Yalnızca kendi adınıza kayıt girebilirsiniz.'); return; }
+  const nes = formTur === 'nes', notlar = notVeri();
+  if ((E('farkVar').checked && !notlar.farklilastirma) || (E('calisVar').checked && !notlar.ekCalisma)) { tost('İşaretlediğiniz çalışmanın açıklamasını yazın.'); return; }
+  if (nes && !notVar({ notlar })) { tost('Yaptığınız çalışmayı işaretleyin.'); return; }
   const veri = {
-    tur: form.querySelector('input[name=tur]:checked').value, bolum: DERS[ders].bolum, ders, tarih,
-    saat: E('kSaat').value.trim(), sure: E('kSure').value, alinanDers: E('kAlinan').value.trim(), ogretmen,
-    ogrenciler: secili, duzeyler: [...new Set(secili.map(o => String(o.sube || '')[0]))].sort(), notlar: { farklilastirma: E('nFark').value.trim(), ekCalisma: E('nEk').value.trim(), ...odevVeri() },
+    tur: formTur, bolum: DERS[ders].bolum, ders, tarih, ogretmen,
+    ...(nes ? {} : { saat: E('kSaat').value.trim(), sure: E('kSure').value, alinanDers: E('kAlinan').value.trim() }),
+    ...(E('kNotlar').hidden ? {} : { notlar }),
+    ogrenciler: secili, duzeyler: [...new Set(secili.map(o => String(o.sube || '')[0]))].sort(),
     kontrol: false, kontrolNot: '', guncelleyen: S.ben.email, guncelleme: FV.serverTimestamp(),
   };
   E('kKaydet').disabled = true;
@@ -485,7 +496,7 @@ form.addEventListener('submit', async e => {
       b.set(kol.doc(), { ...eski, ...yeni, olusturan: eski.olusturan || S.ben.email });
       await b.commit();
     }
-    pen.close(); tost('Kaydedildi');
+    pen.close(); tost(nes ? 'Kaydedildi' : 'Kaydedildi. NES kısmında da görünür.');
   } catch (er) { tost('Kaydedilemedi (' + (er.code || er.message) + ')'); }
   E('kKaydet').disabled = false;
 });

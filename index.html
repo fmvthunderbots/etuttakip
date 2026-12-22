@@ -147,7 +147,8 @@ tr.acilir{cursor:pointer}
 .nes tbody tr:nth-child(even) td{background:#f5f8fc}
 .nes tbody tr:hover td{background:var(--mavi-acik)}
 .nes tbody td.hucre:hover{background:#d5e4fb}
-.nes .top{font-weight:700;text-align:center;width:76px}.nes th:last-child{text-align:center}
+.nes .top{font-weight:700;text-align:center;white-space:nowrap;width:76px}.nes th:last-child{text-align:center}
+.nes .top span+span{margin-left:9px}
 @media (min-width:701px){
   .tablo-kap{max-height:calc(100dvh - 116px)} /* başlık satırı kaydırırken görünür kalır */
   .nes th:nth-child(2),.nes td.ogr{position:sticky;left:0;z-index:1;background:#fff;box-shadow:inset -1px 0 0 #d5dee9}
@@ -166,7 +167,13 @@ tr.acilir:hover .ac,.liste-satir:hover .ac{background:var(--mavi);color:#fff}
 @supports (color:color-mix(in srgb,red,blue)){.cip{color:color-mix(in srgb,var(--c) 78%,#0b1626);background:color-mix(in srgb,var(--c) 12%,#fff)}.cip:hover{background:color-mix(in srgb,var(--c) 22%,#fff)}}
 .cip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
 .cip.uyari{box-shadow:0 0 0 2px #fbbf24}
-.cip .n{font-size:11px;opacity:.9}
+.cip small{display:block;font-size:11px;font-weight:500;line-height:1.25}
+/* NES çalışması: bireysel etütten hem biçimi hem simgesiyle ayrılır */
+.cip.calis{align-items:flex-start;padding:3px 9px 4px 7px;border:1.5px dashed var(--c);border-radius:9px;background:#fff;text-align:left}
+.cip.calis:hover{background:var(--mavi-acik)}
+.cip.calis::before{content:"✎";width:auto;height:auto;background:none;color:var(--c);line-height:1.35}
+.lejant{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 14px;font-size:14px;color:#41587a;--c:#475569}
+.lejant .cip{cursor:default;margin:0}
 .etiket{display:inline-block;padding:1px 7px;border-radius:6px;font-size:12px;font-weight:700;background:#eef2f6;color:var(--muted);margin-right:4px}
 .etiket.k{background:#fef3c7;color:#92400e}
 .etiket.n{background:#e0e7ff;color:#3730a3}
@@ -178,7 +185,12 @@ main .secim-baslik:has(+.alt-sekme){color:#c3d3e6} /* lacivert bandın üstünde
 .gorunum{appearance:none;width:auto;min-width:0;max-width:230px;text-overflow:ellipsis;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:11px;padding:5px 30px 5px 11px;font-weight:600;cursor:pointer;background:rgba(255,255,255,.09) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d3dfed' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center/14px}
 .gorunum option{color:#111}
 tfoot td{font-weight:700;background:var(--surface-2);border-top:1px solid var(--line)}
-.odev-kutu{background:#f7faff}
+.cal{border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-top:8px}
+.cal:has(>.tik input:checked){border-color:var(--mavi);background:#f7faff}
+.cal>.tik{margin:0;font-weight:600}
+.cal-ic{margin-top:8px}
+.cal:not(:has(>.tik input:checked))>.cal-ic{display:none}
+[data-tur="nes"] .izgara>.yalniz-etut{display:none}
 .tik{display:flex;gap:8px;align-items:center;margin-bottom:8px;color:var(--ink);cursor:pointer}
 .tik input{width:auto;margin:0}
 .ozet h3{margin:16px 0 8px;font-size:15px}
@@ -212,17 +224,12 @@ dialog::backdrop{background:rgba(14,30,54,.5);-webkit-backdrop-filter:blur(5px);
 .izgara > div{display:flex;flex-direction:column;gap:4px}
 fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 14px 12px;margin:0 0 12px}
 legend{font-weight:700;padding:0 6px}
-.tur-sec{display:flex;gap:8px;margin-bottom:12px}
-.tur-sec label{flex:1;display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;color:var(--ink)}
-.tur-sec label:has(:checked){border-color:var(--mavi);background:var(--mavi-acik)}
-.tur-sec input{width:auto}
-.tur-sec small{display:block;font-weight:400;color:var(--muted)}
 /* Başkasının etüdü: form değil, okunacak bilgi gibi görünür */
 .salt :is(input,select,textarea):disabled{background:var(--surface-2);border-color:transparent;color:var(--ink);-webkit-text-fill-color:currentColor;opacity:1;resize:none}
 .salt select:disabled{appearance:none}
 .salt ::placeholder{color:transparent;-webkit-text-fill-color:transparent}
-.salt .tur-sec label:not(:has(:checked)),.salt .tur-sec input,.salt fieldset .satir,.salt .pen-alt{display:none}
-.salt .tur-sec label{cursor:default}
+.salt fieldset .satir,.salt .pen-alt,.salt .cal:not(:has(>.tik input:checked)),.salt .cal-ic .tik:not(:has(:checked)),.salt .cal textarea:placeholder-shown{display:none}
+.salt .tik{cursor:default}
 #kSalt{margin-top:0}
 .secili{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .secili span{display:inline-flex;align-items:center;gap:4px;background:#e0e7ff;color:#1e3a8a;border-radius:999px;padding:3px 4px 3px 10px;font-size:13.5px;font-weight:600}
@@ -240,7 +247,7 @@ legend{font-weight:700;padding:0 6px}
 .yon-satir input,.yon-satir select{width:auto;min-width:150px}
 h3{margin:20px 0 6px;font-size:16px}
 .fbbtn{position:fixed;right:16px;bottom:16px;z-index:15;border-radius:999px;box-shadow:0 10px 24px -10px rgba(0,0,0,.45)}
-nav.sekmeler svg,.hizli,.notlar summary{display:none}
+nav.sekmeler svg,.hizli{display:none}
 .etutler [data-b="Süre"],.etutler .t{white-space:nowrap}
 #ozDonem{width:auto;max-width:100%}
 @media (max-width:1060px){
@@ -313,21 +320,15 @@ nav.sekmeler svg,.hizli,.notlar summary{display:none}
   .pen-bas{padding:12px 14px}
   .pen-alt{padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}
   #kKaydet{flex:1;justify-content:center;min-height:50px;font-size:17px}
-  .tur-sec small{display:none}
   .izgara{grid-template-columns:1fr 1fr}
   .izgara>div{min-width:0}
-  .izgara>div:has(.hizli),.notlar .izgara>div{grid-column:1/-1}
+  .izgara>div:has(.hizli){grid-column:1/-1}
   form:not(.salt) .izgara>div:has(#kOgretmen[readonly]){display:none} /* öğretmen kendi adına girer, alanı boşuna yer tutmasın */
   .hizli{margin-top:4px}
   .arama-sonuc{max-height:40vh}
   .arama-sonuc button{padding:12px}
   .secili span{padding:7px 6px 7px 12px;font-size:15px}
   .secili button{font-size:20px;padding:0 8px}
-  .notlar{margin-bottom:12px}
-  .notlar summary{display:block;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);font-weight:700;cursor:pointer}
-  .notlar summary::after{content:"▾";float:right}
-  .notlar[open] summary{margin-bottom:14px}.notlar[open] summary::after{content:"▴"}
-  .notlar em{font-style:normal;font-weight:400;color:var(--muted)}
   .tik{min-height:36px}.tik input{width:20px;height:20px}
 }
 @media print{.tablo-kap{max-height:none!important;overflow:visible!important}#uygulama::before,header.top,.fbbtn,.subeler,.alt-sekme,.ogrt-cipler,.satir .btn{display:none!important}body{background:#fff}.kart{border:0}}
@@ -394,18 +395,14 @@ nav.sekmeler svg,.hizli,.notlar summary{display:none}
   <form method="dialog" id="kayitForm">
     <div class="pen-bas"><h2 id="kayitBaslik">Yeni Etüt</h2><button type="button" class="btn small" data-kapat>Kapat</button></div>
     <div class="pen-ic">
-      <p class="ipucu" id="kSalt" hidden>Yalnız görüntülüyorsunuz. Bu etüdü öğretmeni ve site yöneticisi düzenleyebilir.</p>
-      <div class="tur-sec">
-        <label><input type="radio" name="tur" value="bireysel" checked><span><b>Bireysel etüt</b><small>Bölüm listesinde ve NES'te görünür</small></span></label>
-        <label><input type="radio" name="tur" value="nes"><span><b>Yalnız NES</b><small>Yalnızca NES tablosunda görünür</small></span></label>
-      </div>
+      <p class="ipucu" id="kSalt" hidden>Yalnız görüntülüyorsunuz. Bu kaydı öğretmeni ve site yöneticisi düzenleyebilir.</p>
       <div class="izgara">
         <div><label for="kOgretmen">Öğretmen</label><input id="kOgretmen" list="kadroListe" required></div>
-        <div><label for="kDers">Etüt Dersi</label><select id="kDers" required></select></div>
+        <div><label for="kDers">Ders</label><select id="kDers" required></select></div>
         <div><label for="kTarih">Tarih</label><input type="date" id="kTarih" required></div>
-        <div><label for="kSaat">Ders Saati</label><input id="kSaat" list="saatListe" placeholder="ör. 3 / öğle arası"></div>
-        <div><label for="kSure">Süre</label><select id="kSure"><option value="1">1 ders</option><option value="0.5">0,5 ders (yarım)</option><option value="2">2 ders</option></select></div>
-        <div><label for="kAlinan">Alındığı Ders</label><input id="kAlinan" list="alinanListe" placeholder="ör. Bilişim"></div>
+        <div class="yalniz-etut"><label for="kSaat">Ders Saati</label><input id="kSaat" list="saatListe" placeholder="ör. 3 / öğle arası"></div>
+        <div class="yalniz-etut"><label for="kSure">Süre</label><select id="kSure"><option value="1">1 ders</option><option value="0.5">0,5 ders (yarım)</option><option value="2">2 ders</option></select></div>
+        <div class="yalniz-etut"><label for="kAlinan">Alındığı Ders</label><input id="kAlinan" list="alinanListe" placeholder="ör. Bilişim"></div>
       </div>
       <fieldset><legend>Öğrenciler</legend>
         <div class="satir">
@@ -415,23 +412,17 @@ nav.sekmeler svg,.hizli,.notlar summary{display:none}
         <div class="secili" id="kSecili" aria-live="polite"></div>
         <div class="arama-sonuc" id="kSonuc"></div>
       </fieldset>
-      <details id="kNotlar" class="notlar"><summary>Notlar ve Ödevlendirme <em>(isteğe bağlı)</em></summary>
-      <fieldset><legend>NES Notları</legend>
-        <div class="izgara">
-          <div><label for="nFark">Farklılaştırma Çalışması</label><textarea id="nFark"></textarea></div>
-          <div><label for="nEk">Ek Çalışma</label><textarea id="nEk"></textarea></div>
-        </div>
+      <fieldset id="kNotlar"><legend>Yapılan Çalışma</legend>
+        <p class="bos" id="kNotYok" style="padding:0" hidden>Açıklama girilmemiş.</p>
+        <div class="cal"><label class="tik"><input type="checkbox" id="farkVar"> Farklılaştırma çalışması</label>
+          <div class="cal-ic"><textarea id="nFark" aria-label="Farklılaştırma çalışması açıklaması" placeholder="Ne yaptığınızı yazın"></textarea></div></div>
+        <div class="cal"><label class="tik"><input type="checkbox" id="calisVar"> Ek çalışma</label>
+          <div class="cal-ic"><textarea id="nEk" aria-label="Ek çalışma açıklaması" placeholder="Ne yaptığınızı yazın"></textarea></div></div>
+        <div class="cal"><label class="tik"><input type="checkbox" id="sbOdev"> Soru bankasından ödevlendirme</label>
+          <div class="cal-ic"><label class="tik"><input type="checkbox" id="sbTakip"> Takip ediliyor</label><textarea id="sbNot" aria-label="Soru bankasından ödevlendirme açıklaması" placeholder="İsteğe bağlı: hangi test, hangi sayfalar"></textarea></div></div>
+        <div class="cal"><label class="tik"><input type="checkbox" id="ekVar"> Ek ödevlendirme</label>
+          <div class="cal-ic"><textarea id="nOdev" aria-label="Ek ödevlendirme açıklaması" placeholder="İsteğe bağlı: hangi kitap, hangi sayfalar"></textarea></div></div>
       </fieldset>
-      <fieldset class="odev-kutu"><legend>Soru Bankası</legend>
-        <label class="tik"><input type="checkbox" id="sbOdev"> Soru bankasından ödevlendirme yapıldı</label>
-        <label class="tik"><input type="checkbox" id="sbTakip"> Takip ediliyor</label>
-        <textarea id="sbNot" placeholder="İsteğe bağlı: hangi test, hangi sayfalar..."></textarea>
-      </fieldset>
-      <fieldset class="odev-kutu"><legend>Ek Ödevlendirme</legend>
-        <label class="tik"><input type="checkbox" id="ekVar"> Ek ödevlendirme yapıldı</label>
-        <textarea id="nOdev" placeholder="İsteğe bağlı: hangi kitap, hangi sayfalar, ne çözülecek..."></textarea>
-      </fieldset>
-      </details>
     </div>
     <div class="pen-alt">
       <button type="button" class="btn danger sol" id="kSil" hidden>Sil</button>
