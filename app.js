@@ -188,13 +188,20 @@ function gir() {
 // Günlük okuma kotasını korumak için: kayıtlar cihazda saklanır, sunucudan yalnızca son eşitlemeden sonra değişenler okunur.
 // Silme de "silindi: true" güncellemesidir; böylece diğer cihazlara ulaşır.
 // shortcut: önbellek bellek'da (~5 MB, yaklaşık 8-10 bin kayıt); aşarsa IndexedDB'ye geç
+// Kurallar herkese yalnız kendi alanını okutur; sorgu da aynı alanı istemek zorundadır (firestore.rules: /etutler).
 function etutDinle() {
-  const anahtar = 'et-onbellek-' + S.ben.uid;
+  const u = S.uye, alan = S.yonetici ? null : u.rol === 'bb' ? ['bolum', '==', u.bolum] : u.rol === 'my' ? ['duzeyler', 'array-contains', u.duzey] : ['ogretmen', '==', u.ad];
+  const anahtar = 'et-onbellek-' + S.ben.uid + '-' + (alan ? alan[0] + '-' + alan[2] : 'hepsi');
   let ob = { son: 0, k: {} };
-  try { ob = JSON.parse(bellek.getItem(anahtar)) || ob; } catch {}
+  try {
+    // Bu cihazda kalmış başka kopyaları sil: eski sürümünki bütün bölümleri içerir
+    Object.keys(bellek).filter(k => k.startsWith('et-onbellek-') && k !== anahtar).forEach(k => bellek.removeItem(k));
+    ob = JSON.parse(bellek.getItem(anahtar)) || ob;
+  } catch {}
   const yay = () => { S.tum = Object.entries(ob.k).map(([id, d]) => ({ id, ...d })); ciz(); };
   yay();
-  db.collection('etutler').where('guncelleme', '>', firebase.firestore.Timestamp.fromMillis(ob.son)).onSnapshot(qs => {
+  const kol = db.collection('etutler');
+  (alan ? kol.where(...alan) : kol).where('guncelleme', '>', firebase.firestore.Timestamp.fromMillis(ob.son)).onSnapshot(qs => {
     let degisti = false;
     for (const ch of qs.docChanges()) {
       if (ch.type === 'removed') continue; // sorgu dışına çıktı demek, silinme değil
@@ -464,13 +471,20 @@ form.addEventListener('submit', async e => {
   const veri = {
     tur: form.querySelector('input[name=tur]:checked').value, bolum: DERS[ders].bolum, ders, tarih,
     saat: E('kSaat').value.trim(), sure: E('kSure').value, alinanDers: E('kAlinan').value.trim(), ogretmen,
-    ogrenciler: secili, notlar: { farklilastirma: E('nFark').value.trim(), ekCalisma: E('nEk').value.trim(), ...odevVeri() },
+    ogrenciler: secili, duzeyler: [...new Set(secili.map(o => String(o.sube || '')[0]))].sort(), notlar: { farklilastirma: E('nFark').value.trim(), ekCalisma: E('nEk').value.trim(), ...odevVeri() },
     kontrol: false, kontrolNot: '', guncelleyen: S.ben.email, guncelleme: FV.serverTimestamp(),
   };
   E('kKaydet').disabled = true;
   try {
-    if (duzenlenen) await db.collection('etutler').doc(duzenlenen.id).update(veri);
-    else await db.collection('etutler').add({ ...veri, olusturan: S.ben.email, olusturma: FV.serverTimestamp() });
+    const kol = db.collection('etutler'), yeni = { ...veri, olusturan: S.ben.email, olusturma: FV.serverTimestamp() };
+    if (!duzenlenen) await kol.add(yeni);
+    else if (['ogretmen', 'bolum', 'duzeyler'].every(a => String(duzenlenen[a]) === String(veri[a]))) await kol.doc(duzenlenen.id).update(veri);
+    else { // Kaydı görenler değişti: eskisi silinip yenisi açılır, yoksa artık göremeyen kişinin cihazında eski hâli kalır
+      const { id, ...eski } = duzenlenen, b = db.batch();
+      b.update(kol.doc(id), { silindi: true, guncelleyen: S.ben.email, guncelleme: FV.serverTimestamp() });
+      b.set(kol.doc(), { ...eski, ...yeni, olusturan: eski.olusturan || S.ben.email });
+      await b.commit();
+    }
     pen.close(); tost('Kaydedildi');
   } catch (er) { tost('Kaydedilemedi (' + (er.code || er.message) + ')'); }
   E('kKaydet').disabled = false;
