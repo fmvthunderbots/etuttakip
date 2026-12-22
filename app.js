@@ -233,7 +233,14 @@ function sekmeAc(s) {
   ['nes', 'bireysel'].forEach(x => E('s-' + x).hidden = x !== s);
   ciz();
 }
-function ciz() { if (!S.basladi) return; S.etutler = (S.tum || []).filter(gorur); ({ nes: nesCiz, bireysel: bireyselCiz })[S.sekme](); }
+// nesten: eski NES tablosundan aktarılmış etüt (saati yok, öğretmeni eksik olabilir). Öğretmen aynı etüdü kendisi girince
+// (aynı öğrenci, ders ve gün) yalnız onunki görünür; eski kayıt veritabanında durur.
+function tekEtut(l) {
+  const imza = (k, o) => [k.ders, k.tarih, o.id].join('|');
+  const girilen = new Set(l.filter(k => k.tur === 'bireysel' && !k.nesten).flatMap(k => (k.ogrenciler || []).map(o => imza(k, o))));
+  return l.map(k => k.nesten ? { ...k, ogrenciler: k.ogrenciler.filter(o => !girilen.has(imza(k, o))) } : k).filter(k => !k.nesten || k.ogrenciler.length);
+}
+function ciz() { if (!S.basladi) return; S.etutler = tekEtut((S.tum || []).filter(gorur)); ({ nes: nesCiz, bireysel: bireyselCiz })[S.sekme](); }
 
 // İki tür kayıt vardır: bireysel etüt (Bireysel Etüt kısmından girilir, NES'te kendiliğinden görünür) ve NES çalışması (NES kısmından girilir)
 const nesMi = k => k.tur === 'nes';
@@ -329,7 +336,7 @@ function nesCiz() {
 function bireyselCiz() {
   const k0 = kapsam(); if (k0 !== 'hepsi' || !DERS_BOLUM(S.bolum)) S.bolum = k0 === 'bolum' ? bbBolum() : benimBolum();
   const kok = E('s-bireysel'), bolum = S.bolum;
-  const kayit = S.etutler.filter(k => k.tur === 'bireysel' && k.bolum === bolum);
+  const kayit = S.etutler.filter(k => k.tur === 'bireysel' && !k.nesten && k.bolum === bolum);
   const adlar = [...new Set([...S.kadro.filter(k => k.bolum === bolum).map(k => k.ad), ...kayit.map(k => k.ogretmen)])]
     .sort((a, b) => a.localeCompare(b, 'tr'));
   if (k0 === 'ben') S.ogrtSec = S.benimAd;
@@ -390,7 +397,7 @@ function bolumOzet(bolum) {
   return `<div class="kart ozet">
     <div class="satir ara"><h2 style="margin:0">${esc(BOLUMLER.find(b => b[0] === bolum)[1])} · Bölüm Özeti</h2>
       <select id="ozDonem" aria-label="Dönem">${[['hepsi', 'Tüm Kayıtlar'], ['ay', 'Bu Ay'], ['hafta', 'Bu Hafta']].map(([k, a]) => `<option value="${k}"${k === donem ? ' selected' : ''}>${a}</option>`).join('')}</select></div>
-    <p class="ipucu">Süre ders olarak toplanır (yarım ders 0,5). NES çalışmaları ayrı sayılır.</p>
+    <p class="ipucu">Süre ders olarak toplanır (yarım ders 0,5). NES çalışmaları ayrı sayılır.${etut.some(k => k.nesten) ? ` Eski NES tablosundan aktarılan ${etut.filter(k => k.nesten).length} etüt sayıya dahildir.` : ''}</p>
     <div class="sayilar"><div><b>${etut.length}</b><span>Toplam Etüt</span></div><div><b>${sureYaz(toplamDk)}</b><span>Toplam Ders</span></div><div><b>${kayit.length - etut.length}</b><span>NES Çalışması</span></div>
       <div><b>${ogrSay}</b><span>Farklı Öğrenci</span></div><div><b>${ogrt.filter(([, x]) => x.n).length}</b><span>Etüt Yapan Öğretmen</span></div></div>
     <h3>Derslere Göre</h3>
@@ -480,6 +487,7 @@ form.addEventListener('submit', async e => {
   if (nes && !notVar({ notlar })) { tost('Yaptığınız çalışmayı işaretleyin.'); return; }
   const veri = {
     tur: formTur, bolum: DERS[ders].bolum, ders, tarih, ogretmen,
+    ...(duzenlenen && duzenlenen.nesten ? { nesten: false } : {}), // öğretmen tamamladı: artık olağan bireysel etüt
     ...(nes ? {} : { saat: E('kSaat').value.trim(), sure: E('kSure').value, alinanDers: E('kAlinan').value.trim() }),
     ...(E('kNotlar').hidden ? {} : { notlar }),
     ogrenciler: secili, duzeyler: [...new Set(secili.map(o => String(o.sube || '')[0]))].sort(),
