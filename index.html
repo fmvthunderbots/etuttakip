@@ -168,7 +168,7 @@ tr.acilir:hover .ac,.liste-satir:hover .ac{background:var(--mavi);color:#fff}
 .cip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
 .cip.uyari{box-shadow:0 0 0 2px #fbbf24}
 .cip small{display:block;font-size:11px;font-weight:500;line-height:1.25}
-/* NES çalışması: bireysel etütten hem biçimi hem simgesiyle ayrılır */
+/* Farklılaştırma çalışması: bireysel etütten hem biçimi hem simgesiyle ayrılır */
 .cip.calis{align-items:flex-start;padding:3px 9px 4px 7px;border:1.5px dashed var(--c);border-radius:9px;background:#fff;text-align:left}
 .cip.calis:hover{background:var(--mavi-acik)}
 .cip.calis::before{content:"✎";width:auto;height:auto;background:none;color:var(--c);line-height:1.35}
@@ -414,8 +414,8 @@ nav.sekmeler svg,.hizli{display:none}
       </fieldset>
       <fieldset id="kNotlar"><legend>Yapılan Çalışma</legend>
         <p class="bos" id="kNotYok" style="padding:0" hidden>Açıklama girilmemiş.</p>
-        <div class="cal"><label class="tik"><input type="checkbox" id="farkVar"> Farklılaştırma çalışması</label>
-          <div class="cal-ic"><textarea id="nFark" aria-label="Farklılaştırma çalışması açıklaması" placeholder="Ne yaptığınızı yazın"></textarea></div></div>
+        <div class="cal"><label class="tik"><input type="checkbox" id="farkVar"> Derste farklılaştırma</label>
+          <div class="cal-ic"><textarea id="nFark" aria-label="Derste farklılaştırma açıklaması" placeholder="Ne yaptığınızı yazın"></textarea></div></div>
         <div class="cal"><label class="tik"><input type="checkbox" id="calisVar"> Ek çalışma</label>
           <div class="cal-ic"><textarea id="nEk" aria-label="Ek çalışma açıklaması" placeholder="Ne yaptığınızı yazın"></textarea></div></div>
         <div class="cal"><label class="tik"><input type="checkbox" id="sbOdev"> Soru bankasından ödevlendirme</label>
