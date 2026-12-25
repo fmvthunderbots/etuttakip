@@ -120,6 +120,7 @@ main{max-width:1240px;margin:0 auto;padding:26px 18px 18px}
 .subeler{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
 .subeler .grup{display:flex;gap:4px;padding-right:8px;margin-right:4px;border-right:1px solid var(--line)}
 .subeler .grup:last-child{border:0;margin:0;padding:0}
+.nes-ara{display:block;max-width:420px;margin:0 0 14px;padding:12px 16px;border-radius:12px;font-size:16px;box-shadow:var(--golge)}
 .sinif-bas{margin:10px 0 6px;gap:4px 12px}.sinif-bas .secim-baslik{margin:0}.sinif-bas .linkbtn{font-weight:600;font-size:13.5px}
 .sinif-not{margin:0;padding:0 0 4px}.sinif-alt{margin-bottom:14px}
 .subeler .diger{border-style:dashed;color:var(--muted)}
@@ -385,7 +386,10 @@ nav.sekmeler svg,.hizli{display:none}
   </header>
   <main>
     <section id="s-bireysel"></section>
-    <section id="s-nes" hidden></section>
+    <section id="s-nes" hidden>
+      <input type="search" id="nesAra" class="nes-ara" placeholder="Öğrenci ara (ad soyad)" aria-label="Öğrenci ara" autocomplete="off" enterkeyhint="search">
+      <div id="nesIc"></div>
+    </section>
   </main>
   <button type="button" class="btn fbbtn" id="fbBtn">Geri Bildirim</button>
 </div>
